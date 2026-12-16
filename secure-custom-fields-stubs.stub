@@ -1297,6 +1297,18 @@ namespace {
         {
         }
         /**
+         * Allows unknown properties in an output schema, such as settings that
+         * other plugins add to a field. Known properties are still validated.
+         *
+         * @since SCF 6.9.12
+         *
+         * @param array $schema A field schema with oneOf type variants.
+         * @return array The schema, with additional properties allowed.
+         */
+        private function allow_additional_field_properties(array $schema)
+        {
+        }
+        /**
          * Registers ability categories.
          *
          * @since 6.8.0
@@ -14574,6 +14586,31 @@ namespace {
         {
         }
         /**
+         * Returns the default `return` URL: the current page with `updated=true` added.
+         *
+         * The current URL is built from the `Host` request header, which the client controls.
+         * It's only used when its host is the home host or is allowed by the
+         * `allowed_redirect_hosts` filter, and its port is the home port. Otherwise the request
+         * path is kept and the home host and port are used.
+         *
+         * @since SCF 6.9.12
+         *
+         * @return string
+         */
+        protected function get_default_return_url(): string
+        {
+        }
+        /**
+         * Returns the current request path and query on the home host.
+         *
+         * @since SCF 6.9.12
+         *
+         * @return string
+         */
+        protected function get_home_host_url(): string
+        {
+        }
+        /**
          * Returns all registered forms.
          *
          * @type    function
@@ -14586,13 +14623,57 @@ namespace {
         {
         }
         /**
-         * Checks the rendered-form grant before AJAX field validation.
+         * Limits which field validators an AJAX validation request can run.
+         *
+         * The SCF nonce is shared by every visitor who can see a form, so the field keys a request
+         * posts can't be trusted on their own. A request from acf_form() must carry a valid form
+         * grant. Otherwise, a user who can edit the object in `_acf_post_id` is validated as before,
+         * and anyone else only gets comment form fields and fields from a signed `_acf_fields` list.
          *
          * @since SCF 6.9.4
          *
          * @return void
          */
         private function validate_save_post_authority(): void
+        {
+        }
+        /**
+         * Returns a scalar `$_POST` value as a sanitized string, or an empty string.
+         *
+         * @since SCF 6.9.12
+         *
+         * @param string $key The `$_POST` key.
+         * @return string
+         */
+        private function get_posted_string(string $key): string
+        {
+        }
+        /**
+         * Whether the current user can edit the object the request names in `_acf_post_id`, or in
+         * `post_id` when `_acf_post_id` isn't posted.
+         *
+         * Also handles objects that don't exist yet (the add term, add user and new post screens),
+         * widgets, and options pages, which are matched by post ID.
+         *
+         * @since SCF 6.9.12
+         *
+         * @return boolean
+         */
+        protected function current_user_can_edit_validation_target(): bool
+        {
+        }
+        /**
+         * Returns the field keys a user who can't edit the object may validate.
+         *
+         * The comment form's fields are allowed when the visitor can see the form. Other screens get
+         * the keys from a signed `_acf_fields` list rendered by acf_render_fields() for this visitor,
+         * except the comment and register lists, whose rules are checked here or on submit.
+         *
+         * @since SCF 6.9.12
+         *
+         * @return string[]
+         */
+        protected function get_public_screen_field_keys(): array
         {
         }
         /**
@@ -18578,8 +18659,7 @@ namespace {
         {
         }
         /**
-         * Validate the request args. Mostly a wrapper for `rest_validate_request_arg()`, but also
-         * fires off a filter, so we can add some custom validation for specific fields.
+         * Validate the request args against the schema, with `rest_validate_request_arg()`.
          *
          * This will likely no longer be needed once WordPress implements something like `validate_callback`
          * and `sanitize_callback` for nested schema properties, see:
@@ -18592,6 +18672,18 @@ namespace {
          * @return boolean|WP_Error
          */
         public function validate_rest_arg($value, $request, $param)
+        {
+        }
+        /**
+         * Runs the field validators on the `acf` argument after the route's permission check.
+         *
+         * @since SCF 6.9.12
+         *
+         * @param mixed           $result  The dispatch result, or null to let the route handle the request.
+         * @param WP_REST_Request $request The request.
+         * @return mixed The unchanged result, or a 400 error if a value isn't valid.
+         */
+        public function validate_rest_fields($result, $request)
         {
         }
         /**
@@ -19565,7 +19657,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '6.9.11';
+        public $version = '6.9.12';
         /**
          * The plugin settings array.
          *
@@ -27908,6 +28000,21 @@ namespace {
     {
     }
     /**
+     * Returns the key a value is cached under in the "values" store.
+     *
+     * Escapes ":" so a field named "link:escaped" can't share a key with the escaped value of "link".
+     *
+     * @since SCF 6.9.12
+     *
+     * @param integer|string $post_id    The post id.
+     * @param string         $field_name The field name.
+     * @param string         $format     Optional. Empty for the raw value, or "formatted" or "escaped".
+     * @return string The cache key.
+     */
+    function scf_get_value_cache_key($post_id, $field_name, $format = '')
+    {
+    }
+    /**
      * acf_get_reference
      *
      * Retrieves the field key for a given field name and post_id.
@@ -30740,6 +30847,18 @@ namespace {
      * @return string|void
      */
     function acf_shortcode($atts)
+    {
+    }
+    /**
+     * Checks whether the shortcode may read fields from a non-post object.
+     *
+     * @since SCF 6.9.12
+     *
+     * @param array       $decoded_post_id The decoded post ID (`type` and `id`).
+     * @param array|false $field           The field array, or false if not found.
+     * @return boolean
+     */
+    function scf_shortcode_can_read_object($decoded_post_id, $field)
     {
     }
     /**
