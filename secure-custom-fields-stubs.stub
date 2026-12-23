@@ -12658,6 +12658,7 @@ namespace {
          *
          * @type    filter
          * @since   ACF 3.6
+         * @since   SCF 6.9.13 Terms are only loaded for objects that keep terms of the taxonomy. Others load the stored value.
          * @date    23/01/13
          *
          * @param   $value - the value found in the database
@@ -12712,9 +12713,12 @@ namespace {
          * Checks whether an object keeps terms of a taxonomy.
          *
          * Posts keep terms in any taxonomy. Other objects share the term relationships table with posts,
-         * so they only keep terms in taxonomies registered for their object type.
+         * so they only keep terms in taxonomies registered for their object type. For users and comments,
+         * that must be the taxonomy's only object type, since the terms would also belong to any other
+         * object with the same ID.
          *
          * @since SCF 6.9.9
+         * @since SCF 6.9.13 Users and comments only keep terms in taxonomies registered for no other object type.
          *
          * @param string         $type     The object type, as returned by acf_decode_post_id().
          * @param integer|string $id       The object ID.
@@ -18809,8 +18813,8 @@ namespace {
         /**
          * Add links to internal property for subsequent use in \ACF_Rest_Embed_Links::load_item_links().
          *
-         * @param       $post_id
-         * @param array   $field
+         * @param string|int $post_id The object ID.
+         * @param array      $field   The field array.
          */
         public function prepare_links($post_id, array $field)
         {
@@ -19657,7 +19661,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '6.9.12.1';
+        public $version = '6.9.13';
         /**
          * The plugin settings array.
          *
@@ -26011,6 +26015,31 @@ namespace {
     {
     }
     /**
+     * Encodes bare ampersands before a value goes through kses.
+     *
+     * Since WordPress 7.2, kses reads "&section=" in text as the "&sect" entity and saves "&sect;ion=".
+     * Encoding bare ampersands first gives the same result as older WordPress versions.
+     *
+     * @since 6.9.13
+     *
+     * @param mixed $value The value. Non-strings are returned unchanged.
+     * @return mixed
+     */
+    function acf_normalize_kses_ampersands($value)
+    {
+    }
+    /**
+     * Runs wp_kses_post() over a value recursively, keeping bare ampersands.
+     *
+     * @since 6.9.13
+     *
+     * @param mixed $data The data to sanitize.
+     * @return mixed
+     */
+    function acf_kses_post_deep($data)
+    {
+    }
+    /**
      * Sanitizes request arguments.
      *
      * @param mixed $args The data to sanitize.
@@ -29478,6 +29507,37 @@ namespace {
     function acf_remove_unreadable_formatted_post_ids($value, $post_id, $field)
     {
     }
+    /**
+     * Removes posts the current user can't read from a relational field's value before it's output as JSON-LD.
+     *
+     * JSON-LD is printed on public pages, so unlike `acf_remove_unreadable_formatted_post_ids()` this always
+     * applies, like the REST API's checks. Values that aren't post IDs, such as Page Link URLs, are kept.
+     *
+     * @since SCF 6.9.13
+     *
+     * @param mixed $value The value: an ID, or an array of IDs (and Page Link URLs).
+     * @param array $field The field array.
+     * @return mixed The value without posts that can't be read, or null if a single post can't be read.
+     */
+    function scf_remove_unreadable_jsonld_post_ids($value, $field)
+    {
+    }
+    /**
+     * Checks whether a Link or Page Link field's stored value links to a post the current user can't read.
+     *
+     * Only post IDs link to posts: the post ID a Link field stored in its old format, and Page Link post IDs.
+     * Links typed in with a URL and Page Link archive URLs don't, and IDs of posts that no longer exist are
+     * skipped, as they format to nothing.
+     *
+     * @since SCF 6.9.13
+     *
+     * @param mixed $value The stored value.
+     * @param array $field The field array.
+     * @return boolean
+     */
+    function scf_links_unreadable_post($value, $field)
+    {
+    }
     function acf_order_by_search($array, $search)
     {
     }
@@ -30896,6 +30956,22 @@ namespace {
     {
     }
     /**
+     * Checks whether a Link or Page Link field links to a post the current user can't read.
+     *
+     * The [acf] shortcode and ACF block bindings output nothing for such a field. Its formatted value
+     * only leaves those posts out inside ACF Blocks, and a post ID stored by the Link field's old format
+     * expands to the post's title.
+     *
+     * @since SCF 6.9.13
+     *
+     * @param array|false    $field   The field array.
+     * @param integer|string $post_id The ACF post ID the value is loaded from.
+     * @return boolean
+     */
+    function scf_bindings_links_unreadable_post($field, $post_id)
+    {
+    }
+    /**
      * Reduces a formatted User field value to user IDs.
      *
      * User arrays and objects become integer IDs. Scalar values, such as IDs or text that
@@ -31828,6 +31904,30 @@ namespace {
      * @return  string
      */
     function acf_parse_save_blocks_callback($matches)
+    {
+    }
+    /**
+     * Encodes bare ampersands in SCF block data before kses filters block attributes.
+     *
+     * Runs before core's wp_pre_kses_block_attributes(), as WordPress 7.2's kses saves "&section=" as "&sect;ion=".
+     *
+     * @since 6.9.13
+     *
+     * @param string $content Content to be run through kses.
+     * @return string
+     */
+    function acf_pre_kses_normalize_block_data($content)
+    {
+    }
+    /**
+     * Callback used in preg_replace to encode bare ampersands in an SCF block comment's data.
+     *
+     * @since 6.9.13
+     *
+     * @param array $matches The preg matches.
+     * @return string
+     */
+    function acf_pre_kses_normalize_block_data_callback($matches)
     {
     }
     /**
@@ -33466,6 +33566,7 @@ namespace {
      * caller's read permission for the referenced resource.
      *
      * @since SCF 6.9.6
+     * @since SCF 6.9.13 Added Link fields, which expand a legacy post ID, and Page Link fields.
      *
      * @return string[]
      */
@@ -33492,7 +33593,7 @@ namespace {
     }
     /**
      * Reduces reference field data (Relationship, Post Object, Image, Gallery,
-     * File) to light-format IDs when the current user cannot read one or more of
+     * File, Link, Page Link) to light-format IDs when the current user cannot read one or more of
      * the referenced resources.
      *
      * Recurses into Group, Clone, Repeater, and Flexible Content containers so
@@ -33630,7 +33731,7 @@ namespace {
     }
     /**
      * Reduces reference-field REST responses (Relationship, Post Object, Image,
-     * Gallery, File) to light-format IDs when the current caller cannot read one
+     * Gallery, File, Link, Page Link) to light-format IDs when the current caller cannot read one
      * or more of the referenced resources. Hooked into
      * `acf/rest/format_value_for_rest` so the sanitizer only runs for field types
      * that can carry reference data (either directly or via containers).
