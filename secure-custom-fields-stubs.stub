@@ -3468,6 +3468,18 @@ namespace {
         {
         }
         /**
+         * Returns whether a page stored in user meta needs permission to edit that user.
+         *
+         * On multisite, a site administrator can create options pages but can't edit the network's users.
+         *
+         * @since SCF 6.9.14
+         *
+         * @return bool
+         */
+        protected function should_check_stored_user(): bool
+        {
+        }
+        /**
          * This function will enqueue the 'post.js' script which adds support for 'Screen Options' column toggle
          *
          * @since   ACF 5.3.2
@@ -10001,6 +10013,19 @@ namespace {
         {
         }
         /**
+         * Empties a new Media Library icon that the user can't read.
+         *
+         * @since SCF 6.9.14
+         *
+         * @param mixed          $value   The value to save.
+         * @param integer|string $post_id The post ID the value is saved to.
+         * @param array          $field   The field array.
+         * @return mixed
+         */
+        public function update_value($value, $post_id, $field)
+        {
+        }
+        /**
          * format_value()
          *
          * This filter is applied to the $value after it is loaded from the db and before it is returned to the template
@@ -12712,13 +12737,14 @@ namespace {
         /**
          * Checks whether an object keeps terms of a taxonomy.
          *
-         * Posts keep terms in any taxonomy. Other objects share the term relationships table with posts,
-         * so they only keep terms in taxonomies registered for their object type. For users and comments,
-         * that must be the taxonomy's only object type, since the terms would also belong to any other
-         * object with the same ID.
+         * Objects share the term relationships table, so terms also belong to any other object with the
+         * same ID. Posts keep terms in any taxonomy that isn't registered only for users or comments. Other
+         * objects only keep terms in taxonomies registered for their object type, which for users and
+         * comments must be the taxonomy's only object type.
          *
          * @since SCF 6.9.9
          * @since SCF 6.9.13 Users and comments only keep terms in taxonomies registered for no other object type.
+         * @since SCF 6.9.14 Posts don't keep terms in taxonomies registered only for users or comments.
          *
          * @param string         $type     The object type, as returned by acf_decode_post_id().
          * @param integer|string $id       The object ID.
@@ -15569,6 +15595,20 @@ namespace {
         {
         }
         /**
+         * Returns the acf_restrict_save_input() args for a user created with the register or Add User form.
+         *
+         * The two forms are rendered and matched separately.
+         *
+         * @since SCF 6.9.14
+         *
+         * @param string  $view    The form: `register` or `add`.
+         * @param integer $user_id The new user's ID, or 0 before the user is created.
+         * @return array
+         */
+        public function get_new_user_save_args(string $view, int $user_id = 0): array
+        {
+        }
+        /**
          * Returns true if the current request is the admin Add User form, rather than registration.
          *
          * @since ACF 6.8.11
@@ -15585,6 +15625,7 @@ namespace {
          *
          * @date    12/7/19
          * @since   ACF 5.8.1
+         * @since   SCF 6.9.14 Only validates the fields the register form accepts.
          *
          * @param   WP_Error $errors               A WP_Error object containing any errors encountered during registration.
          * @param   string   $sanitized_user_login User's username after it has been sanitized.
@@ -19661,7 +19702,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '6.9.13';
+        public $version = '6.9.14';
         /**
          * The plugin settings array.
          *
@@ -29347,8 +29388,8 @@ namespace {
     }
     /**
      * The internal ACF function to return whether a field is, or contains, a Relationship, Post Object,
-     * Page Link, File, Image or Gallery field, at any depth inside Repeater, Group, Clone and Flexible Content
-     * fields.
+     * Page Link, File, Image, Gallery or Icon Picker field, at any depth inside Repeater, Group, Clone and
+     * Flexible Content fields.
      *
      * @since ACF 6.8.11
      * @since SCF 6.9.11 Also matches File, Image and Gallery fields.
@@ -29357,6 +29398,17 @@ namespace {
      * @return boolean
      */
     function _acf_field_has_relational_fields($field)
+    {
+    }
+    /**
+     * Returns the post IDs in a relational field's stored value.
+     *
+     * @since SCF 6.9.14
+     *
+     * @param mixed $value The stored value.
+     * @return array
+     */
+    function _scf_get_ids_in_stored_value($value)
     {
     }
     /**
@@ -30934,6 +30986,18 @@ namespace {
      * @return string
      */
     function scf_escape_shortcode_in_untrusted_block($block_content, $block)
+    {
+    }
+    /**
+     * Escapes the [acf] shortcodes in a block's output, except the ones its author wrote in the block.
+     *
+     * @since SCF 6.9.14
+     *
+     * @param string $html The block output.
+     * @param array  $own  What the author wrote: the parsed block, or its attributes and inner content.
+     * @return string
+     */
+    function scf_escape_shortcodes_from_outside_block($html, $own)
     {
     }
     /**
